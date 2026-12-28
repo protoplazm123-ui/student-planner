@@ -130,6 +130,38 @@ nav button.on{opacity:1;background:rgba(127,127,127,.28)}
 .cols.three{grid-template-columns:230px minmax(0,1fr) 230px}
 .cols.three>.right{grid-column:auto}
 }
+.dtabs{display:grid;grid-template-columns:1.4fr 1.4fr 1fr 1fr;gap:6px;margin-bottom:10px}
+.dtabs button{border:0;border-radius:16px;padding:9px 4px;background:var(--gl);color:var(--on);line-height:1.15}
+.dtabs button small{display:block;font-size:11px;opacity:.75}
+.dtabs .big{background:var(--sf);color:var(--tx);font-size:19px;font-weight:700}
+.dtabs button.on{background:var(--pri);color:var(--onp)}
+.today{display:flex;flex-direction:column;gap:10px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-items:start}
+.lessons .card,.aside .card,.imp{margin:0}
+.aside{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;align-content:start}
+.les{border-top:5px solid var(--c1)}
+.les.t1{border-color:var(--c2)}.les.t2{border-color:color-mix(in srgb,var(--c1) 50%,var(--c2))}.les.t3{border-color:#f0a89c}
+.les textarea{min-height:52px}
+.les input,.les textarea,.les select{padding:7px 9px;margin-top:5px;font-size:14px}
+.les .lt{width:112px;flex:none;font-size:13px}
+.les.none{border-top-style:dashed;text-align:center}
+.was{display:flex;gap:7px;align-items:center;background:color-mix(in srgb,var(--c1) 35%,var(--sf));border-radius:9px;padding:6px 8px;margin-top:6px;font-size:13px}
+.moves{font-size:11px;opacity:.65;margin-top:3px}
+.imp{background:color-mix(in srgb,#e8655a 18%,var(--sf));color:var(--tx);border-radius:16px;padding:10px 12px}
+.picks{display:flex;flex-wrap:wrap;gap:5px}
+.picks button{min-width:36px;padding:6px 9px}
+.picks button.on{background:var(--c1);color:var(--t1)}
+.water button{opacity:.35;filter:grayscale(1)}
+.water button.on{opacity:1;filter:none}
+.bar{height:10px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c1)}
+.card a{color:inherit}
+@media(min-width:1000px){
+.today{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start}
+.today .aside{grid-template-columns:1fr}
+.today>.imp{grid-column:1/-1}
+}
+.dtabs button{min-height:54px}
 @media(min-width:900px){
 body{padding:0 0 30px 84px}
 main{max-width:1180px;padding:22px}
@@ -197,7 +229,7 @@ function theme(){const t=THEMES[S.theme]||THEMES.Lavender,r=document.documentEle
 const kc=id=>'k'+Math.max(0,S.subjects.findIndex(x=>x.id===id))%4;
 let open=null;
 let form={name:'',teacher:'',room:'',time:'',days:[false,false,false,false,false,false,false]},picked=null;
-let view='home',date=iso(new Date()),month=date.slice(0,7),sticker=null;
+let view='day',date=iso(new Date()),month=date.slice(0,7),sticker=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Check that private browsing is off.')}}
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function parse(s){const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)}
@@ -212,7 +244,7 @@ const grip='<span class="grip" aria-label="drag to move">⠿</span>';
 const sub=(p,sel)=>`<label class="f">Subject<select data-p="${p}"><option value="">—</option>${S.subjects.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?'selected':''}>${esc(s.name||'Untitled')}</option>`).join('')}</select></label>`;
 function getDay(d){
   if(!S.days[d]||!S.days[d].touched){const w=(parse(d).getDay()+6)%7,old=S.days[d]||{};
-    S.days[d]={touched:false,plan:old.plan||[],sleep:old.sleep,lessons:classes(w).map(c=>newLesson(c.sub,c.time))};
+    S.days[d]={...old,touched:false,plan:old.plan||[],lessons:classes(w).map(c=>newLesson(c.sub,c.time))};
     if(!S.days[d].lessons.length)S.days[d].lessons=[newLesson()]}
   if(!S.days[d].sleep)S.days[d].sleep=[false,false,false];
   return S.days[d]}
@@ -230,6 +262,7 @@ function due(from,to){
   S.events.forEach(e=>a.push([e.date,STICK[e.type][0],e.title||STICK[e.type][1]]));
   S.tasks.forEach(t=>{if(t.due&&(!t.steps.length||t.steps.some(x=>!x.done)))a.push([t.due,'📌',name(t.sub)+(t.title||'Task')])});
   Object.values(S.days).forEach(d=>d.lessons.forEach(l=>{if(l.hw&&l.hwdate&&!l.done)a.push([l.hwdate,'📓',name(l.sub)+l.hw])}));
+  Object.entries(S.days).forEach(([d,x])=>(x.imp||[]).forEach(m=>{if(m.text&&!m.done)a.push([d,'⭐',m.text])}));
   return a.filter(x=>x[0]>=from&&x[0]<=to).sort((x,y)=>x[0].localeCompare(y[0]))}
 const kind=i=>i==='🎓'||i==='✏️'||i==='⏰'?'r':i==='📓'?'y':'b';
 const dueList=a=>a.map(x=>`<div class="due ${kind(x[1])}">${ic(x[1])} ${esc(nice(x[0],{weekday:'short',day:'numeric'}))} · ${esc(x[2])}</div>`).join('')||'<div class="muted">Nothing due. Homework, exams and tasks appear here by themselves.</div>';
@@ -261,14 +294,45 @@ home(){
   <div class="card"><h3>My colours</h3><div class="pals">${Object.entries(THEMES).map(([n,v])=>`<button class="${(S.theme||'Lavender')===n?'on':''}" data-a="theme" data-v="${n}"><i style="background:linear-gradient(135deg,${v[1]} 50%,${v[8]} 50%)"></i>${n}</button>`).join('')}</div></div>`},
 day(){
   const d=getDay(date),p=`days.${date}`;
-  const all=d.lessons.map((x,k)=>({x,k})).filter(o=>subj(o.x.sub));
-  const block=({x,k})=>{const s=subj(x.sub);return `<div class="ev ${kc(x.sub)} ${x.done?'done':''}" data-a="edit" data-d="${date}" data-i="${k}">${ic(icon(s))}<div><b>${esc(s.name||'Untitled')}</b><small>${esc([x.time,x.topic,x.hw&&'HW: '+x.hw].filter(Boolean).join(' · ')||'tap to write topic and homework')}</small></div><span class="grip" data-move="${k}" aria-label="drag to another time">⠿</span></div>`};
-  const row=(h,t)=>`<div class="hour" data-hour="${h===null?'':String(h).padStart(2,'0')+':00'}"><small>${t}</small><div>${all.filter(v=>h===null?!v.x.time:v.x.time&&+v.x.time.slice(0,2)===h).sort((a,b)=>a.x.time.localeCompare(b.x.time)).map(block).join('')}</div></div>`;
-  const main=`<div class="card"><h3>My subjects</h3>${S.subjects.length?`<p class="muted" style="margin-bottom:8px">Drag onto a time, or tap a subject and then a time.</p><div class="tray">${S.subjects.map(s=>`<button class="si ${picked===s.id?'sel':''}" data-sub="${esc(s.id)}"><i class="${kc(s.id)}">${ic(icon(s))}</i><span>${esc(s.name||'Untitled')}</span></button>`).join('')}</div>`:'<button data-a="go" data-v="timetable">Add your subjects first</button>'}</div>
-  <div class="card">${row(null,'any')}${hours(all.map(o=>o.x)).map(h=>row(h,label(h))).join('')}</div>`;
-  const right=`<div class="card"><h3>Other plans</h3>${d.plan.map((x,i)=>`<div class="row" style="margin-bottom:6px"><input type="time" style="width:120px;flex:none" data-p="${p}.plan.${i}.time" value="${esc(x.time)}"><input placeholder="What / where" data-p="${p}.plan.${i}.what" value="${esc(x.what)}">${del(p+'.plan',i)}</div>`).join('')}<button data-a="addPlan">+ Add</button></div>
-  <div class="card"><h3>Before you sleep</h3>${['Homework done','Bag packed','Tomorrow checked'].map((t,k)=>`<label class="row" style="margin-bottom:6px">${chk(`${p}.sleep.${k}`)}<span>${t}</span></label>`).join('')}</div>`;
-  return frame(esc(nice(date)),1,main,right)},
+  while(d.lessons.length<6)d.lessons.push(newLesson());
+  d.imp=d.imp||[];d.stickers=d.stickers||[];S.links=S.links||[];
+  const hw=[];Object.entries(S.days).forEach(([k,x])=>x.lessons.forEach((l,i)=>{if(l.hw&&l.hwdate===date)hw.push({p:`days.${k}.lessons.${i}.done`,sub:l.sub,text:l.hw,done:l.done})}));
+  const shown=new Set(),was=o=>`<label class="was">${chk(o.p)}<span>${esc(o.text)}</span></label>`;
+  const cards=d.lessons.map((l,i)=>{const q=`${p}.lessons.${i}`,u=subj(l.sub);
+    if(!u)return `<div class="card les none" data-card="${i}"><p class="muted">Lesson ${i+1} · drop a subject here</p>${sub(q+'.sub',l.sub)}</div>`;
+    const mine=hw.filter(o=>o.sub===l.sub&&!shown.has(o.p));mine.forEach(o=>shown.add(o.p));
+    return `<div class="card les t${kc(l.sub).slice(1)}" data-card="${i}">
+    <div class="row"><b style="flex:1">${ic(icon(u))} ${esc(u.name||'Untitled')}</b><input class="lt" type="time" data-p="${q}.time" value="${esc(l.time)}" aria-label="time, optional"><button class="x" data-a="clearLesson" data-i="${i}" aria-label="remove lesson">×</button></div>
+    ${mine.map(was).join('')||'<div class="moves">Nothing was set for this day</div>'}
+    <input placeholder="Topic" aria-label="topic" data-p="${q}.topic" value="${esc(l.topic)}">
+    <textarea placeholder="Note" aria-label="note" data-p="${q}.learned">${esc(l.learned)}</textarea>
+    <textarea placeholder="New homework" aria-label="new homework" data-p="${q}.hw">${esc(l.hw)}</textarea>
+    <input type="date" aria-label="homework due date" data-p="${q}.hwdate" value="${esc(l.hwdate)}">
+    <div class="moves">${esc(movesTo(l,date))}</div></div>`}).join('');
+  const rest=hw.filter(o=>!shown.has(o.p)),ev=S.events.filter(e=>e.date===date),tk=S.tasks.filter(t=>t.due===date);
+  const all=hw.length,done=hw.filter(o=>o.done).length,pc=all?Math.round(done/all*100):0;
+  return `${switcher()}${head('My Planner','everything you must not forget',flower())}
+  <div class="row between card glass"><button data-a="shift" data-n="-1" aria-label="previous day">‹</button><b>${esc(nice(date))}</b><button data-a="shift" data-n="1" aria-label="next day">›</button></div>
+  ${S.tt.length?'':'<div class="card"><h3>Start here</h3><p>Enter your weekly classes once and they will fill these cards.</p><br><button class="main big" data-a="go" data-v="timetable">Set up my schedule</button></div>'}
+  <div class="today">
+  <div class="imp"><h3>Don't forget</h3>
+    ${ev.map(e=>`<div class="row">${ic(STICK[e.type][0])}<span>${esc(evTitle(e))} ${esc(e.time)}</span></div>`).join('')}${tk.map(t=>`<div class="row">${ic('📌')}<span>Due: ${esc(t.title||'Task')}</span></div>`).join('')}${rest.map(was).join('')}
+    ${d.imp.map((m,i)=>`<div class="row" style="margin-top:5px">${chk(`${p}.imp.${i}.done`)}<input placeholder="Important event, thing to bring…" data-p="${p}.imp.${i}.text" value="${esc(m.text)}">${del(p+'.imp',i)}</div>`).join('')}
+    <button data-a="addImp" style="margin-top:6px">+ Important</button></div>
+  <div>${S.subjects.length?`<div class="card"><div class="tray">${S.subjects.map(u=>`<button class="si ${picked===u.id?'sel':''}" data-sub="${esc(u.id)}"><i class="${kc(u.id)}">${ic(icon(u))}</i><span>${esc(u.name||'Untitled')}</span></button>`).join('')}</div></div>`:''}
+    <div class="lessons">${cards}</div>
+    <button data-a="addLesson" class="main" style="margin-top:8px">+ Add lesson</button></div>
+  <div class="aside">
+    <div class="card"><h3>Homework done · ${pc}%</h3><div class="bar"><i style="width:${pc}%"></i></div><p class="muted">${done} of ${all} for this day</p></div>
+    <div class="card"><h3>My mood</h3><div class="picks">${['Great','Good','Okay','Tired','Sad'].map(m=>`<button class="${d.mood===m?'on':''}" data-a="mood" data-v="${m}">${m}</button>`).join('')}</div></div>
+    <div class="card"><h3>Water · ${d.water||0} / 8</h3><div class="picks water">${[1,2,3,4,5,6,7,8].map(n=>`<button class="${n<=(d.water||0)?'on':''}" data-a="water" data-v="${n}" aria-label="glass ${n}">💧</button>`).join('')}</div></div>
+    <div class="card"><h3>Stickers</h3><div class="picks">${['⭐','❤️','🔥','🎉','📌','🏆','🌸','✨','💯','🎓','☕','🌈'].map(e=>`<button class="${d.stickers.includes(e)?'on':''}" data-a="sticker" data-v="${e}">${e}</button>`).join('')}</div></div>
+    <div class="card"><h3>After school</h3>${d.plan.map((x,i)=>`<div class="row" style="margin-bottom:6px"><input class="lt" type="time" style="width:112px;flex:none" data-p="${p}.plan.${i}.time" value="${esc(x.time)}"><input placeholder="Club, sport…" data-p="${p}.plan.${i}.what" value="${esc(x.what)}">${del(p+'.plan',i)}</div>`).join('')}<button data-a="addPlan">+ Activity</button></div>
+    <div class="card"><h3>Useful links</h3>${S.links.map((x,i)=>`<div style="margin-bottom:8px"><div class="row"><input placeholder="Name" data-p="links.${i}.t" value="${esc(x.t)}">${x.u?`<a href="${esc(link(x.u))}" target="_blank" rel="noopener">open</a>`:''}${del('links',i)}</div><input placeholder="Paste the link" data-p="links.${i}.u" value="${esc(x.u)}" style="margin-top:4px"></div>`).join('')}<button data-a="addLink">+ Link</button></div>
+    <div class="card"><h3>Lecture notes</h3><textarea style="min-height:130px" placeholder="Write your notes from class" data-p="${p}.notes">${esc(d.notes||'')}</textarea></div>
+    <div class="card"><h3>Before you sleep</h3>${['Homework done','Bag packed','Tomorrow checked'].map((t,k)=>`<label class="row" style="margin-bottom:6px">${chk(`${p}.sleep.${k}`)}<span>${t}</span></label>`).join('')}</div>
+    ${scales()}
+  </div></div>`},
 subjects(){
   return `${head('My subjects','the scale fills when you finish homework and task steps')}<div data-sort="subjects">${S.subjects.map((s,i)=>{const p=`subjects.${i}`,g=progress(s.id),t=TRACK[s.track]||TRACK.rocket,n=g.all?Math.round(g.done/g.all*10):0;
   return `<div class="card" data-item><div class="row">${grip}<span style="font-size:22px">${ic(icon(s))}</span><input placeholder="Subject name" data-p="${p}.name" value="${esc(s.name)}">${del('subjects',i)}</div>
@@ -315,8 +379,14 @@ help(){return `${head('Backup & help','')}<div class="card"><h3>Add to your home
 <div class="card"><h3>Your data</h3><p>Everything is saved only in this browser on this device. It does not sync with the PDF planner or with other devices. Clearing browser data deletes it, so save a backup often.</p><br><div class="row wrap"><button data-a="export">Save backup</button><label class="f">Restore backup<input type="file" accept="application/json,.json" data-import></label></div></div>
 <div class="card"><h3>Reminders</h3><p>Add to calendar puts the date into your phone calendar with a reminder. If you change it here later, update or delete the calendar event yourself.</p></div>`}
 };
-const switcher=()=>`<div class="sw">${[['day','Daily'],['week','Weekly'],['calendar','Monthly']].map(([k,t])=>`<button class="${view===k?'on':''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}</div>`;
-const head=(t,sub)=>`<div class="head"><div><h1>${t}</h1><p>${sub}</p></div></div>`;
+function switcher(){
+  const t=iso(new Date()),n=plus(t,1),day=(d,name)=>`<button class="big ${view==='day'&&date===d?'on':''}" data-a="openDate" data-d="${d}">${name}<small>${esc(nice(d,{weekday:'short',month:'short',day:'numeric'}))}</small></button>`;
+  return `<div class="dtabs">${day(t,'Today')}${day(n,'Tomorrow')}${[['week','Week'],['calendar','Month']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="tab" data-v="${k}">${x}</button>`).join('')}</div>`}
+function nextDate(sub,from){for(let k=1;k<=14;k++){const d=plus(from,k),w=(parse(d).getDay()+6)%7;if(sub&&S.tt.some(c=>c.sub===sub&&c.wd===w))return d}return ''}
+function movesTo(l,d){const u=subj(l.sub);if(!l.hw)return 'Homework moves to the next lesson by itself';
+  return l.hwdate?`goes to ${l.manual?'':'next '+(u?u.name:'lesson')+': '}${nice(l.hwdate,{weekday:'short',month:'short',day:'numeric'})}`:'Pick the due date'}
+const link=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+const head=(t,sub,extra='')=>`<div class="head"><div><h1>${t}</h1><p>${sub}</p></div>${extra}</div>`;
 const label=h=>(h%12||12)+(h<12?' am':' pm');
 function hours(lessons){const h=lessons.filter(x=>x.time).map(x=>+x.time.slice(0,2));const a=Math.min(8,...h),b=Math.max(17,...h);return Array.from({length:b-a+1},(_,i)=>a+i)}
 function totals(){let all=0,done=0;
@@ -377,7 +447,7 @@ function render(){
   const n=totals().done,fl=document.getElementById('fl');
   if(lastDone!==null&&n>lastDone&&fl)fl.classList.add('pour');
   lastDone=n;
-  document.getElementById('n').innerHTML=[['home','🏠','Home'],['day','📓','Day'],['week','🗒️','Week'],['calendar','🗓️','Month'],['timetable','⏰','Schedule'],['tasks','✅','Tasks'],['subjects','📚','Subjects']].map(([k,i,t])=>`<button class="${view===k?'on':''}" data-a="go" data-v="${k}"><span>${ic(i)}</span>${t}</button>`).join('');
+  document.getElementById('n').innerHTML=[['home','🏠','Home'],['day','📓','Today'],['week','🗒️','Week'],['calendar','🗓️','Month'],['timetable','⏰','Schedule'],['tasks','✅','Tasks'],['subjects','📚','Subjects']].map(([k,i,t])=>`<button class="${view===k?'on':''}" data-a="go" data-v="${k}"><span>${ic(i)}</span>${t}</button>`).join('');
   scrollTo(0,y)}
 
 const icsText=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1');
@@ -399,6 +469,13 @@ const A={
   delLesson:()=>{if(!confirm('Remove this lesson from this day?'))return;const d=getDay(open.d);d.touched=true;d.lessons.splice(open.i,1);open=null},
   setIcon:b=>{S.subjects[b.dataset.i].icon=b.dataset.v},
   fill:b=>{const t=S.tasks[b.dataset.i],k=+b.dataset.k,n=t.steps.filter(x=>x.done).length,to=n===k+1?k:k+1;t.steps.forEach((x,j)=>x.done=j<to)},
+  clearLesson:b=>{const d=getDay(date),l=d.lessons[b.dataset.i];
+    if((l.topic||l.learned||l.hw)&&!confirm('Remove this lesson and its notes?'))return;d.touched=true;d.lessons[b.dataset.i]=newLesson()},
+  addImp:()=>{const d=getDay(date);(d.imp=d.imp||[]).push({text:'',done:false})},
+  addLink:()=>{(S.links=S.links||[]).push({t:'',u:''})},
+  mood:b=>{const d=getDay(date);d.mood=d.mood===b.dataset.v?'':b.dataset.v},
+  water:b=>{const d=getDay(date),n=+b.dataset.v;d.water=d.water===n?n-1:n},
+  sticker:b=>{const d=getDay(date),e=b.dataset.v;d.stickers=d.stickers||[];d.stickers=d.stickers.includes(e)?d.stickers.filter(x=>x!==e):[...d.stickers,e]},
   go:b=>{view=b.dataset.v;open=null;if(view==='day'||view==='week')date=iso(new Date());scrollTo(0,0)},
   tab:b=>{view=b.dataset.v;month=date.slice(0,7);scrollTo(0,0)},
   fday:b=>{form.days[b.dataset.j]=!form.days[b.dataset.j]},
@@ -431,14 +508,12 @@ const A={
   hwcal:()=>{const l=getDay(open.d).lessons[open.i];if(!l.hw||!l.hwdate)return alert('Write the homework and pick its due date first.');const s=S.subjects.find(x=>x.id===l.sub);toCalendar('Homework'+(s?' ('+s.name+')':'')+': '+l.hw,l.hwdate,'')},
   export:()=>download('planner-backup.json','application/json',JSON.stringify(S))
 };
-const touch=p=>{const k=p.split('.');if(k[0]==='days'&&S.days[k[1]])S.days[k[1]].touched=true};
-function place(time,id){const d=getDay(date);d.touched=true;
-  const empty=d.lessons.find(l=>!l.sub&&!l.hw&&!l.topic&&!l.learned);
-  if(empty){empty.sub=id;empty.time=time}else d.lessons.push(newLesson(id,time));
-  picked=null}
+const touch=p=>{const k=p.split('.');if(k[0]==='days'&&k[2]==='lessons'&&S.days[k[1]])S.days[k[1]].touched=true};
+function place(i,id){const d=getDay(date);d.touched=true;const l=d.lessons[+i];l.sub=id;
+  if(l.hw&&!l.manual)l.hwdate=nextDate(id,date);picked=null}
 document.addEventListener('click',e=>{
-  const hour=e.target.closest('[data-hour]');
-  if(picked&&hour&&!e.target.closest('.grip')){place(hour.dataset.hour,picked);render();return}
+  const card=e.target.closest('[data-card]');
+  if(picked&&card&&!e.target.closest('input,textarea,select,button,label')){place(card.dataset.card,picked);render();return}
   if(e.target.closest('[data-move]'))return;
   const b=e.target.closest('[data-a]');
   if(b){A[b.dataset.a](b);render();return}
@@ -446,7 +521,15 @@ document.addEventListener('click',e=>{
   if(c){date=c.dataset.date;if(sticker){addEvent(date,sticker);sticker=null}render()}
 });
 function set(el){touch(el.dataset.p);const k=el.dataset.p.split('.'),last=k.pop();k.reduce((o,x)=>o[x],S)[last]=el.type==='checkbox'?el.checked:el.value;save()}
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p)set(t);else if(t.dataset.f)form[t.dataset.f]=t.value});
+function autoDue(t){
+  const m=(t.dataset.p||'').match(/^days\.([\d-]+)\.lessons\.(\d+)\.(hw|hwdate|sub)$/);if(!m)return;
+  const l=S.days[m[1]].lessons[+m[2]];
+  if(m[3]==='hwdate')l.manual=!!l.hwdate;
+  else if(!l.manual)l.hwdate=l.hw?nextDate(l.sub,m[1]):'';
+  const box=t.closest('[data-card],.panel');if(!box)return;
+  const f=box.querySelector('[data-p$=".hwdate"]');if(f)f.value=l.hwdate;
+  const h=box.querySelector('.moves:last-of-type');if(h&&box.dataset.card!==undefined)h.textContent=movesTo(l,m[1])}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){set(t);autoDue(t)}else if(t.dataset.f)form[t.dataset.f]=t.value});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.matches('[data-date-pick]')){if(t.value){date=t.value;month=date.slice(0,7);render()}}
@@ -454,7 +537,7 @@ document.addEventListener('change',e=>{
       const d=JSON.parse(x);if(!Array.isArray(d.subjects)||!Array.isArray(d.events))throw 0;
       if(confirm('Replace everything with this backup?')){S=Object.assign(blank(),d);migrate();render()}
     }).catch(()=>alert('This file is not a planner backup.'))}
-  else if(t.dataset.p){set(t);if(t.type!=='text'&&t.tagName!=='TEXTAREA'&&t.type!=='time'&&t.type!=='date')render();
+  else if(t.dataset.p){set(t);autoDue(t);if(t.type!=='text'&&t.tagName!=='TEXTAREA'&&t.type!=='time'&&t.type!=='date')render();
     else if(t.type==='date')render()}
 });
 document.addEventListener('pointerdown',e=>{
@@ -482,10 +565,10 @@ document.addEventListener('pointerdown',e=>{
       if(!ghost){ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=ic(icon(subj(id)));document.body.appendChild(ghost)}
       ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
       if(over)over.classList.remove('over');
-      over=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-hour]');if(over)over.classList.add('over');
+      over=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-card]');if(over)over.classList.add('over');
       if(ev.clientY<70)scrollBy(0,-14);else if(ev.clientY>innerHeight-110)scrollBy(0,14)};
     const up=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
-      if(ghost){ghost.remove();if(over&&ev.type==='pointerup')place(over.dataset.hour,id)}
+      if(ghost){ghost.remove();if(over&&ev.type==='pointerup')place(over.dataset.card,id)}
       else if(ev.type==='pointerup')picked=picked===id?null:id;
       render()};
     addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
