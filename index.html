@@ -68,10 +68,8 @@ button.x{background:none;border:0;font-size:20px;padding:2px 8px;color:inherit;o
 .cols>.right{order:1}
 @media(max-width:899px){
 .cols>div:first-child,.cols>.right{display:contents}
-.cols .flower{order:-3}
 .cols .todo{order:-2}
-.cols>div:first-child>.card:not(.todo):not(.flower),.right>.card:not(.flower){order:2}
-.cols .flower svg{height:120px}
+.cols>div:first-child>.card:not(.todo),.right>.card{order:2}
 }
 .mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
 .mini small{opacity:.65}
@@ -110,8 +108,9 @@ nav button span{display:block;font-size:19px}
 nav button.on{opacity:1;background:rgba(127,127,127,.28)}
 .muted{opacity:.65;font-size:13px}
 .side{display:none}
-.flower{text-align:center}
-.flower svg{width:100%;max-width:210px;height:170px;display:block;margin:0 auto}
+.flower{display:flex;align-items:center;gap:6px;margin-left:auto;background:var(--sf);color:var(--tx);border-radius:18px;padding:4px 12px 4px 4px}
+.flower svg{width:58px;height:58px;display:block}
+.flower b{font-size:15px;font-weight:700}
 .plant{transform-origin:100px 160px;transform-box:view-box;transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
 .petals{transform-origin:100px 60px;transform-box:view-box;animation:none}
 .pour.bloomed .petals{animation:bloom 1.2s cubic-bezier(.3,1.5,.5,1)}
@@ -253,10 +252,10 @@ week(){
   return frame(`${esc(nice(m,{month:'short',day:'numeric'}))} – ${esc(nice(plus(m,6),{month:'short',day:'numeric'}))}`,7,main)},
 home(){
   const t=iso(new Date());
-  return `${head('My Planner','everything you must not forget')}
+  return `<div class="head"><div><h1>My Planner</h1><p>everything you must not forget</p></div>${flower()}</div>
   ${S.tt.length?'':'<div class="card"><h3>Start here</h3><p>Enter the classes you already know once. They will repeat every week.</p><br><button class="main big" data-a="go" data-v="timetable">Set up my schedule</button></div>'}
   <div class="card r"><h3>Due in the next 7 days</h3>${dueList(due(t,plus(t,6)))}</div>
-  ${flower()}${todo()}${scales()}
+  ${todo()}${scales()}
   <div class="tiles" data-sort="tiles">${S.tiles.filter(k=>TILES[k]).map(k=>`<div class="card tile" data-item><b data-a="go" data-v="${k}">${TILES[k]}</b>${grip}</div>`).join('')}</div>
   <div class="card"><h3>Don't forget</h3><div data-sort="todo">${S.todo.map((t,i)=>`<div class="row" data-item style="margin-bottom:6px">${chk(`todo.${i}.done`)}<input data-p="todo.${i}.text" value="${esc(t.text)}">${grip}${del('todo',i)}</div>`).join('')}</div><button data-a="addTodo">+ Add</button></div>
   <div class="card"><h3>My colours</h3><div class="pals">${Object.entries(THEMES).map(([n,v])=>`<button class="${(S.theme||'Lavender')===n?'on':''}" data-a="theme" data-v="${n}"><i style="background:linear-gradient(135deg,${v[1]} 50%,${v[8]} 50%)"></i>${n}</button>`).join('')}</div></div>`},
@@ -327,7 +326,7 @@ function totals(){let all=0,done=0;
 function flower(){
   const{all,done,f}=totals(),full=all>0&&done===all;
   const petals=Array.from({length:8},(_,k)=>`<ellipse cx="100" cy="39" rx="11" ry="21" transform="rotate(${k*45} 100 60)"/>`).join('');
-  return `<div class="card flower ${full?'bloomed':''}" id="fl"><h3>My flower</h3>
+  return `<div class="flower ${full?'bloomed':''}" id="fl" title="${all?done+' of '+all+' done':'Tick a finished task to water your flower'}">
   <svg viewBox="0 0 200 200" role="img" aria-label="flower grown ${Math.round(f*100)} percent">
   <g class="can" style="fill:var(--c2)"><path d="M132 14h34v26h-34z"/><path d="M132 22l-24 14 4 5 20-9z"/><path d="M166 18c16 0 16 20 0 20" fill="none" style="stroke:var(--c2)" stroke-width="4"/></g>
   <g fill="#5fb2e8">${[[106,42,0],[97,50,.2],[111,56,.35]].map(([x,y,d])=>`<circle class="drop" cx="${x}" cy="${y}" r="3.5" style="animation-delay:${d}s"/>`).join('')}</g>
@@ -335,7 +334,7 @@ function flower(){
   <path d="M100 128C76 130 62 116 60 102 82 100 98 110 100 128z" fill="#7dbb6f"/><path d="M101 108C124 110 140 96 142 82 118 80 103 92 101 108z" fill="#8fcf7f"/>
   ${full?`<g class="petals" fill="#f2a0c0">${petals}</g><circle cx="100" cy="60" r="12" fill="#ffd95a"/>`:f>=.5?'<path d="M100 40c14 10 16 26 0 34-16-8-14-24 0-34z" fill="#e58fb0"/>':'<circle cx="100" cy="61" r="7" fill="#8fcf7f"/>'}</g>
   <path d="M70 160h60l-8 34H78z" fill="#d99072"/><path d="M66 154h68v11H66z" fill="#c47a5d"/></svg>
-  <div class="pct">${Math.round(f*100)}%</div><p class="muted">${!all?'Write homework or task steps, then tick them to water your flower':full?'In full bloom! Everything is done':done?`${done} of ${all} done. Keep watering!`:'Tick a finished task to water it'}</p></div>`}
+  <b>${Math.round(f*100)}%</b></div>`}
 function scales(){
   if(!S.subjects.length)return '';
   return `<div class="card"><h3>Progress by subject</h3>${S.subjects.map(s=>{const g=progress(s.id),n=g.all?Math.round(g.done/g.all*8):0;
@@ -351,11 +350,11 @@ function frame(title,span,main,right){
   S.subjects.forEach(s=>{const g=progress(s.id);all+=g.all;done+=g.done});
   const exams=S.events.filter(e=>(e.type==='exam'||e.type==='test')&&e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   const nav=span===30?'':`<div class="card glass row between"><button data-a="shift" data-n="-${span}" aria-label="previous">‹</button><b>${title}</b><button data-a="shift" data-n="${span}" aria-label="next">›</button></div>`;
-  return `${switcher()}<div class="head"><div><h1>My Planner</h1><p>everything you must not forget</p></div><div class="stats"><div>Due this week<b>${soon}</b></div><div>Done<b>${all?Math.round(done/all*100):0}%</b></div><button class="main" data-a="go" data-v="timetable">+ Add class</button></div></div>
+  return `${switcher()}<div class="head"><div><h1>My Planner</h1><p>everything you must not forget</p></div>${flower()}<div class="stats"><div>Due this week<b>${soon}</b></div><div>Done<b>${all?Math.round(done/all*100):0}%</b></div><button class="main" data-a="go" data-v="timetable">+ Add class</button></div></div>
   <div class="cols ${right?'three':''}"><div><div class="side">${mini()}</div>
-  ${right?'':flower()}${todo()}
+  ${todo()}
   <div class="card r"><h3>Exams</h3>${exams.map(e=>`<div class="row between"><span>${esc(e.title||STICK[e.type][1])}</span><span class="muted">${esc(nice(e.date,{month:'short',day:'numeric'}))}</span></div>`).join('')||'<p class="muted">Add exam stickers in Month.</p>'}</div></div>
-  <div>${nav}${main}</div>${right?`<div class="right">${flower()}${scales()}${right}</div>`:''}</div>`}
+  <div>${nav}${main}</div>${right?`<div class="right">${scales()}${right}</div>`:''}</div>`}
 function panel(){
   if(!open)return '';
   const d=S.days[open.d]||getDay(open.d),l=d.lessons[open.i];if(!l){open=null;return ''}
